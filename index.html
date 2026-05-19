@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Receitas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;900&display=swap');
+        
+        * {
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        body {
+            background: #0f0f0f;
+            background-image: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23222222" fill-opacity="0.4"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+        }
+        
+        .glass-card {
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+        }
+        
+        .input-dark {
+            background: #0a0a0a;
+            border: 1px solid #2a2a2a;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .input-dark:focus {
+            border-color: #f7931e;
+            box-shadow: 0 0 10px rgba(247, 147, 30, 0.3);
+            outline: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(247, 147, 30, 0.4);
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-2px); }
+            20%, 40%, 60%, 80% { transform: translateX(2px); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .animate-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #f7931e;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff6b35;
+        }
+        
+        .error-card {
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.15), rgba(220, 38, 38, 0.05));
+            border-left: 4px solid #ef4444;
+        }
+    </style>
+</head>
+<body class="min-h-screen font-sans flex flex-col justify-between">
+
+    <div>
+        <header class="glass-card border-b border-white/5 py-8">
+            <div class="max-w-2xl mx-auto text-center px-4">
+                <div class="inline-block px-4 py-1 rounded-full bg-gradient-to-r from-orange-500/20 to-orange-600/20 text-orange-400 text-xs font-bold mb-3">
+                    🚀 AI POWERED
+                </div>
+                <h1 class="text-5xl font-black tracking-tight">
+                    <span class="bg-gradient-to-r from-orange-400 to-orange-600 bg-clip-text text-transparent">GERADOR</span>
+                    <span class="text-white"> DE RECEITAS</span>
+                </h1>
+                <p class="text-gray-400 mt-2 text-sm">Insira os ingredientes e deixe o <span class="text-orange-400 font-semibold">Chef Gemini</span> cozinhar!</p>
+            </div>
+        </header>
+
+        <main class="max-w-2xl mx-auto p-4 mt-8">
+            
+            <div class="glass-card p-6">
+                <h2 class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                    <span class="text-orange-400 text-2xl">⚡</span>
+                    Seus Ingredientes
+                </h2>
+                <p class="text-gray-500 text-sm mb-5">🍅 Mínimo 3 ingredientes • 🥦 Apenas alimentos • 🔢 Sem números ou símbolos • 🚫 Sem ingredientes repetidos</p>
+                
+                <form id="recipe-form" onsubmit="gerarReceita(event)">
+                    <div id="inputs-container" class="space-y-3">
+                        <input type="text" placeholder="Ex: Tomate" required class="ingrediente-input input-dark w-full p-3 rounded-xl focus:ring-0">
+                        <input type="text" placeholder="Ex: Cebola" required class="ingrediente-input input-dark w-full p-3 rounded-xl focus:ring-0">
+                        <input type="text" placeholder="Ex: Alho" required class="ingrediente-input input-dark w-full p-3 rounded-xl focus:ring-0">
+                    </div>
+
+                    <button type="button" onclick="adicionarInput()" class="mt-3 text-orange-400 hover:text-orange-300 font-medium flex items-center gap-1 transition-colors text-sm">
+                        ➕ Adicionar outro ingrediente
+                    </button>
+
+                    <div class="mt-6 flex gap-3">
+                        <button type="submit" id="btn-enviar" class="flex-1 btn-primary text-white font-bold py-3 px-4 rounded-xl flex justify-center items-center gap-2">
+                            <span>🍳 Gerar receita</span>
+                            <div id="loading-spinner" class="hidden w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        </button>
+                        
+                        <button type="button" onclick="reiniciarFormulario()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-semibold py-3 px-6 rounded-xl transition-all">
+                            🔄
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Container de Erro BONITO -->
+            <div id="error-message" class="hidden mt-6 rounded-xl overflow-hidden animate-fade-in">
+                <div class="error-card p-4 flex items-start gap-3">
+                    <div class="text-2xl">🤨</div>
+                    <div class="flex-1">
+                        <h4 class="text-red-400 font-bold text-sm mb-1">OOPS! O CHEF NÃO APROVOU</h4>
+                        <p id="error-text" class="text-gray-300 text-sm leading-relaxed"></p>
+                    </div>
+                    <button onclick="fecharErro()" class="text-gray-500 hover:text-gray-400 transition-colors">✕</button>
+                </div>
+            </div>
+
+            <div id="resultado-container" class="hidden mt-6 glass-card overflow-hidden animate-fade-in">
+                <div class="bg-gradient-to-r from-orange-600/20 to-transparent p-6 border-b border-white/10">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-3xl">👨‍🍳</span>
+                        <span class="text-orange-400 text-xs font-bold">CHEF RECOMENDA</span>
+                    </div>
+                    <h2 id="rec-titulo" class="text-3xl font-bold text-white mb-3"></h2>
+                    <div class="flex gap-4 text-sm">
+                        <div class="flex items-center gap-2 text-orange-400">
+                            <span>⏱️</span>
+                            <span id="rec-tempo" class="text-gray-300"></span>
+                        </div>
+                        <div class="flex items-center gap-2 text-orange-400">
+                            <span>🍽️</span>
+                            <span id="rec-porcoes" class="text-gray-300"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-3 flex items-center gap-2">
+                            <span>📋</span> Ingredientes necessários
+                        </h3>
+                        <ul id="rec-ingredientes" class="space-y-2"></ul>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-3 flex items-center gap-2">
+                            <span>👨‍🍳</span> Modo de Preparo
+                        </h3>
+                        <ol id="rec-preparo" class="space-y-3"></ol>
+                    </div>
+                    
+                    <div class="text-center pt-4">
+                        <span class="text-gray-600 text-xs">🧡 Receita gerada com carinho pelo Gemini AI</span>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <footer class="glass-card border-t border-white/10 py-6 mt-12 text-center">
+        <div class="max-w-2xl mx-auto px-4">
+            <p class="text-gray-500 text-sm">© Gerador de Receitas com IA - Google Gemini</p>
+            <p class="text-gray-600 text-xs mt-1">⚠️ A IA pode cometer pequenos deslizes. Use o bom senso na cozinha!</p>
+        </div>
+    </footer>
+
+    <script>
+        const API_URL = "https://geradorai-backend-ten.vercel.app/generate"; 
+
+        const containerInputs = document.getElementById('inputs-container');
+        const spinner = document.getElementById('loading-spinner');
+        const btnEnviar = document.getElementById('btn-enviar');
+        const resultadoContainer = document.getElementById('resultado-container');
+        const errorContainer = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
+
+        // Lista de palavras proibidas (não são alimentos)
+        const palavrasProibidas = [
+            'xixi', 'pum', 'coco', 'fezes', 'merda', 'bosta', 'urina', 'mijo',
+            'vômito', 'catinga', 'pus', 'cocô', 'popô', 'xixica', 'tolete',
+            'diarreia', 'caganeira', 'piru', 'pinto', 'buceta', 'cu', 'bunda',
+            'peido', 'arroto', 'escarro', 'catapora', 'verme', 'barata', 'rato', 
+            'fedor', 'suor', 'lombriga', 'lixo', 'penis', 'vagina', 'droga',
+            'camisinha', 'gozo', 'masturbacao', 'semen', 'chuca', 'bosta'
+        ];
+
+        // Mensagens bonitas para cada tipo de erro
+        const mensagensBonitas = {
+            repetido: "🤨 Hum... você tentou me enganar colocando o mesmo ingrediente repetido! O Chef só trabalha com ingredientes diferentes. Que tal tentar novamente com variedade? 🧡",
+            palavrao: (ingrediente) => `😡 EITA! "${ingrediente}" definitivamente NÃO é um ingrediente de verdade! O Chef Gemini só cozinha com alimentos de verdade. Respeita a cozinha, meu consagrado! 👨‍🍳`,
+            numero: (ingrediente) => `🔢 Ops! "${ingrediente}" contém números ou símbolos. O Chef não entende essas coisas não! Use apenas letras como "cenoura", "arroz", "feijão"... 🥕`,
+            curto: (ingrediente) => `📏 "${ingrediente}" é muito curto pra ser um ingrediente! Tem certeza que é comida? Digita direito aí, chef! 🧂`,
+            vazio: "❓ Ingrediente vazio? O Chef não consegue cozinhar com ar não! Preenche direitinho pra gente fazer uma receita top! 🍳",
+            limite: "📅 Ops! Você atingiu o limite de receitas grátis hoje! Volta amanhã que o Chef te espera com receitas novas. Enquanto isso, vai praticar na cozinha! 🧡",
+            erro: "🌐 Não foi possível conectar com o Chef Gemini. Verifica sua internet ou tenta de novo daqui a pouco! 🔌"
+        };
+
+        function fecharErro() {
+            errorContainer.classList.add('hidden');
+        }
+
+        function temPalavraProibida(texto) {
+            const textoLower = texto.toLowerCase().trim();
+            for (let palavra of palavrasProibidas) {
+                if (textoLower.includes(palavra)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function temNumeroOuCaractereEspecial(texto) {
+            if (/\d/.test(texto)) return true;
+            if (/[^a-zA-ZÀ-ÿ\s]/g.test(texto)) return true;
+            return false;
+        }
+
+        function temIngredienteDuplicado(ingredientes) {
+            const ingredientesLower = ingredientes.map(i => i.toLowerCase().trim());
+            const unique = new Set(ingredientesLower);
+            return unique.size !== ingredientes.length;
+        }
+
+        function ingredienteValido(ingrediente) {
+            const texto = ingrediente.trim();
+            
+            if (texto === "") return { valido: false, tipo: "vazio" };
+            
+            if (temPalavraProibida(texto)) {
+                return { valido: false, tipo: "palavrao", ingrediente: texto };
+            }
+            
+            if (temNumeroOuCaractereEspecial(texto)) {
+                return { valido: false, tipo: "numero", ingrediente: texto };
+            }
+            
+            if (texto.length < 2) {
+                return { valido: false, tipo: "curto", ingrediente: texto };
+            }
+            
+            return { valido: true };
+        }
+
+        function adicionarInput() {
+            const totalInputs = containerInputs.querySelectorAll('.ingrediente-input').length + 1;
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex gap-2 items-center animate-fade-in';
+            
+            const novoInput = document.createElement('input');
+            novoInput.type = 'text';
+            novoInput.placeholder = `Ex: Ingrediente ${totalInputs}`;
+            novoInput.className = 'ingrediente-input input-dark w-full p-3 rounded-xl focus:ring-0';
+            
+            const btnDeletar = document.createElement('button');
+            btnDeletar.type = 'button';
+            btnDeletar.innerHTML = '✕';
+            btnDeletar.className = 'bg-red-900/50 hover:bg-red-800 text-red-400 font-bold p-2.5 rounded-xl transition duration-150 h-full px-4';
+            
+            btnDeletar.onclick = function() {
+                wrapper.remove();
+                reorganizarPlaceholders();
+            };
+            
+            wrapper.appendChild(novoInput);
+            wrapper.appendChild(btnDeletar);
+            containerInputs.appendChild(wrapper);
+        }
+
+        function reorganizarPlaceholders() {
+            const inputs = containerInputs.querySelectorAll('.ingrediente-input');
+            inputs.forEach((input, index) => {
+                input.placeholder = `Ex: Ingrediente ${index + 1}`;
+            });
+        }
+
+        function mostrarErroBonito(tipo, ingrediente = null) {
+            let mensagem = "";
+            
+            switch(tipo) {
+                case "repetido":
+                    mensagem = mensagensBonitas.repetido;
+                    break;
+                case "palavrao":
+                    mensagem = mensagensBonitas.palavrao(ingrediente);
+                    break;
+                case "numero":
+                    mensagem = mensagensBonitas.numero(ingrediente);
+                    break;
+                case "curto":
+                    mensagem = mensagensBonitas.curto(ingrediente);
+                    break;
+                case "vazio":
+                    mensagem = mensagensBonitas.vazio;
+                    break;
+                case "limite":
+                    mensagem = mensagensBonitas.limite;
+                    break;
+                default:
+                    mensagem = mensagensBonitas.erro;
+            }
+            
+            errorText.innerText = mensagem;
+            errorContainer.classList.remove('hidden');
+            errorContainer.classList.add('animate-shake');
+            setTimeout(() => {
+                errorContainer.classList.remove('animate-shake');
+            }, 500);
+        }
+
+        async function gerarReceita(event) {
+            event.preventDefault(); 
+            
+            const inputs = document.querySelectorAll('.ingrediente-input');
+            const listaIngredientes = Array.from(inputs)
+                                           .map(i => i.value.trim())
+                                           .filter(valor => valor !== "");
+
+            if (listaIngredientes.length < 3) {
+                mostrarErroBonito("vazio");
+                return;
+            }
+            
+            if (temIngredienteDuplicado(listaIngredientes)) {
+                mostrarErroBonito("repetido");
+                return;
+            }
+            
+            for (let ingrediente of listaIngredientes) {
+                const validacao = ingredienteValido(ingrediente);
+                if (!validacao.valido) {
+                    mostrarErroBonito(validacao.tipo, validacao.ingrediente);
+                    return;
+                }
+            }
+
+            errorContainer.classList.add('hidden');
+            resultadoContainer.classList.add('hidden');
+            
+            spinner.classList.remove('hidden');
+            btnEnviar.disabled = true;
+            btnEnviar.classList.add('opacity-75');
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ ingredientes: listaIngredientes })
+                });
+
+                const data = await response.json();
+
+                if (data.status === "success") {
+                    exibirReceita(data.dados_receita);
+                } else {
+                    if (data.message && (data.message.includes("429") || data.message.includes("quota"))) {
+                        mostrarErroBonito("limite");
+                    } else {
+                        mostrarErroBonito("erro");
+                    }
+                }
+
+            } catch (error) {
+                mostrarErroBonito("erro");
+            } finally {
+                spinner.classList.add('hidden');
+                btnEnviar.disabled = false;
+                btnEnviar.classList.remove('opacity-75');
+            }
+        }
+
+        function exibirReceita(receita) {
+            document.getElementById('rec-titulo').innerText = receita.nome_da_receita;
+            document.getElementById('rec-tempo').innerText = receita.tempo_de_preparo;
+            document.getElementById('rec-porcoes').innerText = receita.porcoes;
+
+            const ulIngredientes = document.getElementById('rec-ingredientes');
+            ulIngredientes.innerHTML = "";
+            receita.ingredientes.forEach(ing => {
+                const li = document.createElement('li');
+                li.className = 'text-gray-300 flex items-start gap-2';
+                li.innerHTML = `<span class="text-orange-400">•</span> ${ing}`;
+                ulIngredientes.appendChild(li);
+            });
+
+            const olPreparo = document.getElementById('rec-preparo');
+            olPreparo.innerHTML = "";
+            receita.modo_de_preparo.forEach((passo, idx) => {
+                const li = document.createElement('li');
+                li.className = 'text-gray-300 flex items-start gap-2';
+                li.innerHTML = `<span class="text-orange-400 font-bold">${idx + 1}.</span> ${passo}`;
+                olPreparo.appendChild(li);
+            });
+
+            resultadoContainer.classList.remove('hidden');
+            resultadoContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function reiniciarFormulario() {
+            containerInputs.innerHTML = `
+                <input type="text" placeholder="Ex: Tomate" required class="ingrediente-input input-dark w-full p-3 rounded-xl focus:ring-0">
+                <input type="text" placeholder="Ex: Cebola" required class="ingrediente-input input-dark w-full p-3 rounded-xl focus:ring-0">
+                <input type="text" placeholder="Ex: Alho" required class="ingrediente-input input-dark w-full p-3 rounded-xl focus:ring-0">
+            `;
+            resultadoContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+        }
+        
+    </script>
+</body>
+</html>
